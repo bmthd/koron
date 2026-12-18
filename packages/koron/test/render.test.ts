@@ -3,6 +3,8 @@ import { Markdown } from "@tanstack/markdown/react";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { toStandardJsonSchema } from "@valibot/to-json-schema";
+import * as v from "valibot";
 import * as z from "zod";
 import { defineDirectives, type Directives } from "../src/index.ts";
 import { InvalidDirectiveError, tanstack, type TanstackOptions } from "../src/tanstack/index.ts";
@@ -35,6 +37,12 @@ const directives = defineDirectives(
         start: z.number().int().optional(),
         autoplay: z.boolean().optional(),
       }),
+    },
+    vvideo: {
+      component: Video,
+      attributes: toStandardJsonSchema(
+        v.object({ id: v.string(), start: v.optional(v.pipe(v.number(), v.integer())), autoplay: v.optional(v.boolean()) }),
+      ),
     },
     hinted: { component: Video, coerce: { start: "number", autoplay: "boolean" } },
     figure: { component: Figure, kind: "container", label: "caption" },
@@ -75,6 +83,12 @@ describe("koron/tanstack", () => {
 
   it("converts attributes with the schema's JSON Schema", () => {
     expect(render("::video{id=x start=30 autoplay}")).toBe(
+      '<video data-props="{&quot;id&quot;:&quot;x&quot;,&quot;start&quot;:30,&quot;autoplay&quot;:true}"></video>',
+    );
+  });
+
+  it("converts attributes with a valibot schema wrapped by toStandardJsonSchema", () => {
+    expect(render("::vvideo{id=x start=30 autoplay}")).toBe(
       '<video data-props="{&quot;id&quot;:&quot;x&quot;,&quot;start&quot;:30,&quot;autoplay&quot;:true}"></video>',
     );
   });
