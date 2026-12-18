@@ -1,5 +1,7 @@
 // Type-level tests, checked by `tsc -p .`. Each call has the shape the
 // content mapper generates for a directive in a Markdown file.
+import { toStandardJsonSchema } from "@valibot/to-json-schema";
+import * as v from "valibot";
 import * as z from "zod";
 import { defineDirectives, type Check, type Label, type NoLabel } from "../src/index.ts";
 
@@ -33,6 +35,7 @@ const directives = defineDirectives(
     badge: Badge,
     figure: { component: Figure, kind: "container", label: "caption" },
     counter: { component: Counter, attributes: z.object({ count: z.number().int() }) },
+    vcounter: { component: Counter, attributes: toStandardJsonSchema(v.object({ count: v.pipe(v.number(), v.integer()) })) },
   },
   { mapping: { attributes: { class: "className" } } },
 );
@@ -58,6 +61,11 @@ k.leaf<"embed">(none, { id: "x", start: "soon" });
 k.leaf<"counter">(none, { count: "3" });
 // @ts-expect-error schema requires count
 k.leaf<"counter">(none, {});
+
+// valibot wrapped for Standard JSON Schema works the same way.
+k.leaf<"vcounter">(none, { count: "3" });
+// @ts-expect-error not a number
+k.leaf<"vcounter">(none, { count: "x" });
 
 // `class` is written in Markdown and maps to `className`.
 k.text<"badge">(none, { class: "a b", id: "x" });
