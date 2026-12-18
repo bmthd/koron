@@ -150,8 +150,9 @@ text directive の属性が複数行にわたる場合など、元の文字列�
 
 ```ts
 // src/markdown.ts
+import { toStandardJsonSchema } from "@valibot/to-json-schema";
 import { defineDirectives } from "koron";
-import * as z from "zod";
+import * as v from "valibot";
 
 export const directives = defineDirectives({
   // props がすべて string 系なら、コンポーネントを渡すだけでよい
@@ -160,7 +161,7 @@ export const directives = defineDirectives({
   // string 以外の props があれば Standard Schema を渡す
   counter: {
     component: Counter,
-    attributes: z.object({ count: z.number(), open: z.boolean().optional() }),
+    attributes: toStandardJsonSchema(v.object({ count: v.number(), open: v.optional(v.boolean()) })),
   },
 
   // kind や label の渡し先を directive 単位で上書きする
@@ -193,8 +194,8 @@ type Encode<T> =
 - 実行時は、スキーマに沿って文字列の属性値を自動変換します（conform の `coerceFormValue` 相当）。この変換はデフォルトで有効で、`coerce: false` で無効にできます。
 - 変換後に `~standard.validate` で検証します。
 - スキーマの中身は、Standard JSON Schema（`~standard.jsonSchema`）から読みます。JSON Schema の `type`（`number` / `integer` / `boolean`）、`enum`、`const`、`anyOf` / `oneOf` / `allOf` だけを見るので、スキーマライブラリには依存しません。ライブラリごとのアダプタは作りません。
-  - zod（v4）はスキーマが直接 `~standard.jsonSchema` を持っています。
-  - valibot は `@valibot/to-json-schema` の `toStandardJsonSchema()` で包みます。
+  - valibot は `@valibot/to-json-schema` の `toStandardJsonSchema()` で包みます（ドキュメントとサンプルはこの形を基本にしています）。
+  - zod（v4）はスキーマが直接 `~standard.jsonSchema` を持っているので、そのまま渡せます。
 - JSON Schema に落ちない型（`Date` など）は、属性単位の `coerce`（`"string"` / `"number"` / `"boolean"` / 関数）で上書きします。`coerce: false` で変換を無効にできます。
 - スキーマを使わず、`coerce` だけで string 以外の props を受けることもできます（`{ component: Video, coerce: { start: "number" } }`）。
 - `~standard.jsonSchema` を持たないスキーマの場合は、変換せずに検証だけを行い、警告を出します。
