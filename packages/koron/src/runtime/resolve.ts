@@ -1,21 +1,25 @@
 import type { StandardSchemaV1 } from "@standard-schema/spec";
-import { isDirective } from "../index.ts";
-import type { AnyComponent, DirectiveKind, DirectiveOptions, Directives, Mapping } from "../types.ts";
+import { isDefinition } from "../index.ts";
+import type { AnyComponent, DirectiveDefinition, DirectiveKind, Directives, Mapping } from "../types.ts";
 import { applyCoercer, coercersFromSchema } from "./coerce.ts";
 
 /** A directive definition normalised for the runtime. */
 export interface ResolvedDefinition {
   name: string;
   component: AnyComponent;
-  options: DirectiveOptions;
+  options: Omit<DirectiveDefinition, "component">;
 }
 
 export function definitionsOf(directives: Directives): Map<string, ResolvedDefinition> {
   const map = new Map<string, ResolvedDefinition>();
   for (const [name, entry] of Object.entries(directives.entries)) {
     if (entry === undefined) continue;
-    if (isDirective(entry)) map.set(name, { name, component: entry.component, options: entry.options });
-    else map.set(name, { name, component: entry, options: {} });
+    if (isDefinition(entry)) {
+      const { component, ...options } = entry;
+      map.set(name, { name, component, options });
+    } else {
+      map.set(name, { name, component: entry, options: {} });
+    }
   }
   return map;
 }

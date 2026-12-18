@@ -1,10 +1,8 @@
 import type {
-  AnyComponent,
   DefaultMapping,
   DefineOptions,
-  Directive,
+  DirectiveDefinition,
   DirectiveEntry,
-  DirectiveOptions,
   Directives,
   Mapping,
   MappingInput,
@@ -23,30 +21,20 @@ export const defaultMapping: DefaultMapping = Object.freeze({
   attributes: Object.freeze({ id: "id", class: "class" }),
 }) as DefaultMapping;
 
-const DIRECTIVE = Symbol.for("koron.directive");
-
-/**
- * Define a directive with options: its forms, where the label and body go,
- * and how attributes are converted and validated.
- */
-export function directive<const C extends AnyComponent, const O extends DirectiveOptions = {}>(
-  component: C,
-  options?: O,
-): Directive<C, O> {
-  return { [DIRECTIVE]: true, component, options: options ?? {} } as unknown as Directive<C, O>;
-}
-
-/** Whether a value was created by `directive()`. */
-export function isDirective(value: unknown): value is Directive<any, any> {
-  return typeof value === "object" && value !== null && DIRECTIVE in value;
+/** Whether an entry is a definition object (`{ component, ... }`) rather than a component. */
+export function isDefinition(entry: DirectiveEntry): entry is DirectiveDefinition<any> {
+  // Components are functions or classes, or objects such as `React.memo(...)`,
+  // which never have a `component` key.
+  return typeof entry === "object" && entry !== null && "component" in entry;
 }
 
 /**
  * Define the directives that Markdown files may use.
  *
- * The result is both the runtime registry (pass it to `koron()` from
- * `koron/tanstack`) and the source of types for the content mapper (point
- * `contentMappers[].options.config` at the module that default-exports it).
+ * Export the result from a module of your app. Connect it to a renderer
+ * (`tanstack()` from `koron/tanstack`), and point the content mapper at the
+ * export (`contentMappers[].options.module` and `.export`) so that Markdown
+ * files are checked against it.
  */
 export function defineDirectives<
   const D extends Record<string, DirectiveEntry>,

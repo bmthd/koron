@@ -17,7 +17,7 @@
     {
       "package": "koron",
       "extensions": [".md"],
-      "options": { "config": "./src/koron.config.ts", "target": "tanstack" }
+      "options": { "module": "./src/markdown.ts", "export": "directives", "target": "tanstack" }
     }
   ]
 }

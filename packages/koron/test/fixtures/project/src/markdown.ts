@@ -1,4 +1,4 @@
-import { defineDirectives, directive } from "koron";
+import { defineDirectives } from "koron";
 import * as z from "zod";
 
 function Note(_: { type: "info" | "warn"; label?: unknown; children?: unknown }) {
@@ -11,14 +11,15 @@ function Video(_: { id: string; start?: number; autoplay?: boolean }) {
   return null;
 }
 
-export default defineDirectives({
+export const directives = defineDirectives({
   note: Note,
   abbr: Abbr,
-  video: directive(Video, {
+  video: {
+    component: Video,
     attributes: z.object({
       id: z.string(),
       start: z.number().int().optional(),
       autoplay: z.boolean().optional(),
     }),
-  }),
+  },
 });

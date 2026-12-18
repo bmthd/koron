@@ -1,7 +1,7 @@
 // Type-level tests, checked by `tsc -p .`. Each call has the shape the
 // content mapper generates for a directive in a Markdown file.
 import * as z from "zod";
-import { defineDirectives, directive, type Check, type Label, type NoLabel } from "../src/index.ts";
+import { defineDirectives, type Check, type Label, type NoLabel } from "../src/index.ts";
 
 declare const label: Label;
 declare const none: NoLabel;
@@ -29,10 +29,10 @@ const directives = defineDirectives(
   {
     note: Note,
     abbr: Abbr,
-    embed: directive(Embed, { coerce: { start: "number", autoplay: "boolean" } }),
+    embed: { component: Embed, coerce: { start: "number", autoplay: "boolean" } },
     badge: Badge,
-    figure: directive(Figure, { kind: "container", label: "caption" }),
-    counter: directive(Counter, { attributes: z.object({ count: z.number().int() }) }),
+    figure: { component: Figure, kind: "container", label: "caption" },
+    counter: { component: Counter, attributes: z.object({ count: z.number().int() }) },
   },
   { mapping: { attributes: { class: "className" } } },
 );
@@ -111,6 +111,6 @@ function NeedsNumber(_: { count: number }) {
 }
 // @ts-expect-error a number prop without a schema or coercer
 defineDirectives({ bad: NeedsNumber });
-defineDirectives({ ok: directive(NeedsNumber, { coerce: { count: "number" } }) });
+defineDirectives({ ok: { component: NeedsNumber, coerce: { count: "number" } } });
 
 export {};

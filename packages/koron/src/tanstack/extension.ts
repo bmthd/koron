@@ -43,7 +43,7 @@ export interface ExtensionOptions {
 
 /**
  * The TanStack Markdown extension that parses directives into component
- * nodes. `koron()` from `koron/tanstack` creates it for you; the content
+ * nodes. `tanstack()` from `koron/tanstack` creates it for you; the content
  * mapper uses it too, so both read Markdown the same way.
  */
 export function directivesExtension(options: ExtensionOptions = {}): MarkdownExtension {
