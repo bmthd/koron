@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "es2023",
+    "lib": ["es2023", "dom"],
+    "module": "nodenext",
+    "moduleResolution": "nodenext",
+    "jsx": "react-jsx",
+    "strict": true,
+    "verbatimModuleSyntax": true,
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["src/**/*", "docs/**/*.md"],
+  "contentMappers": [
+    {
+      "package": "koron",
+      "extensions": [".md"],
+      "options": { "config": "./src/koron.config.ts", "target": "tanstack" }
+    }
+  ]
+}
