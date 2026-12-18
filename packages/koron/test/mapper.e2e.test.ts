@@ -1,7 +1,7 @@
 // Runs the real `tsc --runExternalCode` against a fixture project, with the
 // built content mapper. Requires `pnpm build` first.
 import { execFile } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -29,9 +29,7 @@ afterAll(() => {
 
 async function check(...files: string[]): Promise<string[]> {
   if (files.length) {
-    const config = JSON.parse(
-      (await import("node:fs")).readFileSync(join(project, "tsconfig.json"), "utf8"),
-    ) as { include: string[] };
+    const config = JSON.parse(readFileSync(join(project, "tsconfig.json"), "utf8")) as { include: string[] };
     config.include = ["src/**/*", ...files];
     writeFileSync(join(project, "tsconfig.check.json"), JSON.stringify({ ...config, extends: "./tsconfig.json" }));
   }
@@ -69,17 +67,32 @@ describe("content mapper", () => {
     `);
   });
 
-  it("reports a missing config on the tsconfig entry", async () => {
-    const config = JSON.parse((await import("node:fs")).readFileSync(join(project, "tsconfig.json"), "utf8"));
-    config.contentMappers[0].options.config = "./missing.ts";
+  async function checkWithOptions(options: Record<string, unknown>): Promise<string> {
+    const config = JSON.parse(readFileSync(join(project, "tsconfig.json"), "utf8"));
+    config.contentMappers[0].options = options;
     config.include = ["docs/valid.md"];
-    writeFileSync(join(project, "tsconfig.missing.json"), JSON.stringify(config));
-    const result = await run(process.execPath, [tsc, "-p", "tsconfig.missing.json", "--runExternalCode", "--pretty", "false"], {
+    writeFileSync(join(project, "tsconfig.options.json"), JSON.stringify(config));
+    return run(process.execPath, [tsc, "-p", "tsconfig.options.json", "--runExternalCode", "--pretty", "false"], {
       cwd: project,
     }).then(
       () => "",
       (error: { stdout: string }) => error.stdout,
     );
-    expect(result).toContain("koron: the config module './missing.ts' does not exist.");
+  }
+
+  it("reports a missing module on the tsconfig entry", async () => {
+    const output = await checkWithOptions({ module: "./missing.ts", export: "directives" });
+    expect(output).toContain("koron: the module './missing.ts' does not exist.");
+  });
+
+  it("reports a missing export on the tsconfig entry", async () => {
+    const output = await checkWithOptions({ module: "./src/markdown.ts", export: "markdown" });
+    expect(output).toContain("koron: './src/markdown.ts' has no export named 'markdown'.");
+  });
+
+  it("requires both module and export", async () => {
+    const output = await checkWithOptions({});
+    expect(output).toContain('koron: set "module"');
+    expect(output).toContain('koron: set "export"');
   });
 });

@@ -11,6 +11,6 @@
   },
   "include": ["src/**/*", "docs/**/*.md"],
   "contentMappers": [
-    { "package": "koron", "extensions": [".md"], "options": { "config": "./src/koron.config.ts", "target": "tanstack" } }
+    { "package": "koron", "extensions": [".md"], "options": { "module": "./src/markdown.ts", "export": "directives", "target": "tanstack" } }
   ]
 }

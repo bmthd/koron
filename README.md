@@ -29,23 +29,26 @@ docs/guide.md(3,18): error TS2322: Type '"danger"' is not assignable to type '"i
 ### 1. Define directives
 
 ```ts
-// src/koron.config.ts
-import { defineDirectives, directive } from "koron";
+// src/markdown.ts
+import { defineDirectives } from "koron";
 import * as z from "zod";
 import { Abbr, Note, Video } from "./components.tsx";
 
-export default defineDirectives({
+export const directives = defineDirectives({
   note: Note, // props: { type: "info" | "warn"; label?: ReactNode; children?: ReactNode }
   abbr: Abbr, // props: { title: string; children: ReactNode }
-  video: directive(Video, {
+  video: {
+    component: Video,
     // Props that are not strings are converted with a schema (Standard JSON Schema) or `coerce`.
     attributes: z.object({ id: z.string(), start: z.number().int().optional() }),
-  }),
+  },
 });
 ```
 
 - The props types decide which attributes are allowed, whether a label is required, and which forms (text / leaf / container) a directive can take.
-- By default, the label of a text or leaf directive goes to `children`, the label of a container goes to `label`, and its body goes to `children`. Change this with `defineDirectives(…, { mapping })` or `directive(C, { label, body, kind })`.
+- By default, the label of a text or leaf directive goes to `children`, the label of a container goes to `label`, and its body goes to `children`. Change this with `defineDirectives(…, { mapping })`, or per directive with `{ component, label, body, kind }`.
+
+`defineDirectives` describes the Markdown dialect, so options that affect what can be written (`unknown`, `mapping`) go here. Export the result from an ordinary module of your app.
 
 ### 2. Register the content mapper in tsconfig
 
@@ -56,11 +59,13 @@ export default defineDirectives({
     {
       "package": "koron",
       "extensions": [".md"],
-      "options": { "config": "./src/koron.config.ts", "target": "tanstack" }
+      "options": { "module": "./src/markdown.ts", "export": "directives", "target": "tanstack" }
     }
   ]
 }
 ```
+
+`module` and `export` point at the export that holds `defineDirectives(...)`.
 
 ```sh
 tsc -p . --runExternalCode
@@ -70,15 +75,20 @@ tsc -p . --runExternalCode
 
 ```tsx
 import { Markdown } from "@tanstack/markdown/react";
-import { koron } from "koron/tanstack";
-import directives from "./koron.config.ts";
+import { calloutsExtension } from "@tanstack/markdown/extensions/callouts";
+import { tanstack } from "koron/tanstack";
+import { directives } from "./markdown.ts";
 
-const k = koron(directives);
+const markdown = tanstack(directives, {
+  onInvalid: "throw",                // what to do with invalid attributes here: "throw" | "source" | (issue) => node
+  extensions: [calloutsExtension()], // your own extensions and components are combined with koron's
+  components: { a: Link },
+});
 
-<Markdown extensions={[...k.extensions]} components={{ ...k.components }}>
-  {source}
-</Markdown>;
+<Markdown {...markdown}>{source}</Markdown>;
 ```
+
+Options that depend on where you render (`onInvalid`) go to `tanstack()`. Pass your own `extensions` and `components` there too: passing them to `<Markdown>` after the spread would replace koron's.
 
 A working example is in [examples/tanstack-react](examples/tanstack-react).
 

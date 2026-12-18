@@ -10,16 +10,21 @@ export type { InvalidIssue } from "../runtime/resolve.ts";
 /** What to do when a directive's attributes fail conversion or validation. */
 export type OnInvalid = "throw" | "source" | ((issue: InvalidIssue) => ReactNode);
 
-export interface KoronOptions {
-  /** Defaults to `"throw"`. */
+export interface TanstackOptions<C extends MarkdownComponents = {}> {
+  /** What to do with invalid attributes. Defaults to `"throw"`. */
   onInvalid?: OnInvalid;
+  /** Your own extensions. They run after koron's. */
+  extensions?: readonly MarkdownExtension[];
+  /** Your own components, e.g. `{ a: Link }`. */
+  components?: C;
 }
 
-export interface Koron {
-  /** Pass to `<Markdown extensions>` (or `parseMarkdown`'s `extensions`). */
-  readonly extensions: readonly MarkdownExtension[];
-  /** Spread into `<Markdown components>`. */
-  readonly components: Readonly<Record<string, ComponentType<any>>>;
+type MarkdownComponents = Record<string, string | ComponentType<any> | undefined>;
+
+/** Options for `<Markdown>`; spread them: `<Markdown {...markdown}>`. */
+export interface TanstackMarkdown<C extends MarkdownComponents = {}> {
+  readonly extensions: MarkdownExtension[];
+  readonly components: C & Record<string, ComponentType<any>>;
 }
 
 /** Thrown when a directive's attributes are invalid and `onInvalid` is `"throw"`. */
@@ -33,14 +38,18 @@ export class InvalidDirectiveError extends Error {
 }
 
 /**
- * Connect directives to TanStack Markdown.
+ * Connect directives to TanStack Markdown. Pass your own extensions and
+ * components here too, so that they are combined with koron's.
  *
  * ```tsx
- * const k = koron(directives);
- * <Markdown extensions={[...k.extensions]} components={{ ...k.components }}>{source}</Markdown>
+ * const markdown = tanstack(directives, { components: { a: Link } });
+ * <Markdown {...markdown}>{source}</Markdown>
  * ```
  */
-export function koron(directives: Directives<any, any, any>, options: KoronOptions = {}): Koron {
+export function tanstack<const C extends MarkdownComponents = {}>(
+  directives: Directives<any, any, any>,
+  options: TanstackOptions<C> = {},
+): TanstackMarkdown<C> {
   const definitions = definitionsOf(directives);
   const warned = new Set<string>();
   const extension = directivesExtension({
@@ -52,11 +61,14 @@ export function koron(directives: Directives<any, any, any>, options: KoronOptio
     },
   });
 
-  const components: Record<string, ComponentType<any>> = { [LABEL_TAG]: LabelSlot };
+  const components: Record<string, unknown> = { ...options.components, [LABEL_TAG]: LabelSlot };
   for (const definition of definitions.values()) {
     components[tagOf(definition.name)] = createWrapper(definition, directives.mapping, options.onInvalid ?? "throw");
   }
-  return { extensions: [extension], components };
+  return {
+    extensions: [extension, ...(options.extensions ?? [])],
+    components: components as TanstackMarkdown<C>["components"],
+  };
 }
 
 function LabelSlot({ children }: { children?: ReactNode }): ReactNode {

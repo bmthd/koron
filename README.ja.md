@@ -27,23 +27,26 @@ docs/guide.md(3,18): error TS2322: Type '"danger"' is not assignable to type '"i
 ### 1. directive を定義する
 
 ```ts
-// src/koron.config.ts
-import { defineDirectives, directive } from "koron";
+// src/markdown.ts
+import { defineDirectives } from "koron";
 import * as z from "zod";
 import { Abbr, Note, Video } from "./components.tsx";
 
-export default defineDirectives({
+export const directives = defineDirectives({
   note: Note, // props: { type: "info" | "warn"; label?: ReactNode; children?: ReactNode }
   abbr: Abbr, // props: { title: string; children: ReactNode }
-  video: directive(Video, {
+  video: {
+    component: Video,
     // string 以外の props は、スキーマ（Standard JSON Schema）か coerce で変換する
     attributes: z.object({ id: z.string(), start: z.number().int().optional() }),
-  }),
+  },
 });
 ```
 
 - props の型から、使える属性、label の要否、使える形（text / leaf / container）が決まります。
-- 既定では、text と leaf の label は `children` に、container の label は `label` に、本文は `children` に渡ります。`defineDirectives(…, { mapping })` や `directive(C, { label, body, kind })` で変えられます。
+- 既定では、text と leaf の label は `children` に、container の label は `label` に、本文は `children` に渡ります。`defineDirectives(…, { mapping })` で全体を、`{ component, label, body, kind }` で directive ごとに変えられます。
+
+`defineDirectives` は Markdown の方言を表すので、書ける内容に関わるオプション（`unknown`、`mapping`）はここに渡します。結果はアプリの普通のモジュールから export します。
 
 ### 2. tsconfig に content mapper を登録する
 
@@ -54,11 +57,13 @@ export default defineDirectives({
     {
       "package": "koron",
       "extensions": [".md"],
-      "options": { "config": "./src/koron.config.ts", "target": "tanstack" }
+      "options": { "module": "./src/markdown.ts", "export": "directives", "target": "tanstack" }
     }
   ]
 }
 ```
+
+`module` と `export` で、`defineDirectives(...)` を持つ export を指します。
 
 ```sh
 tsc -p . --runExternalCode
@@ -68,15 +73,20 @@ tsc -p . --runExternalCode
 
 ```tsx
 import { Markdown } from "@tanstack/markdown/react";
-import { koron } from "koron/tanstack";
-import directives from "./koron.config.ts";
+import { calloutsExtension } from "@tanstack/markdown/extensions/callouts";
+import { tanstack } from "koron/tanstack";
+import { directives } from "./markdown.ts";
 
-const k = koron(directives);
+const markdown = tanstack(directives, {
+  onInvalid: "throw",                // 不正な属性をここでどう扱うか: "throw" | "source" | (issue) => node
+  extensions: [calloutsExtension()], // 自分の extension やコンポーネントは koron の分と合成される
+  components: { a: Link },
+});
 
-<Markdown extensions={[...k.extensions]} components={{ ...k.components }}>
-  {source}
-</Markdown>;
+<Markdown {...markdown}>{source}</Markdown>;
 ```
+
+描画する場所によって変わるオプション（`onInvalid`）は `tanstack()` に渡します。自分の `extensions` や `components` もここで渡してください。スプレッドの後に `<Markdown>` へ直接渡すと、koron の分が置き換えられてしまいます。
 
 動くサンプルは [examples/tanstack-react](examples/tanstack-react) にあります。
 

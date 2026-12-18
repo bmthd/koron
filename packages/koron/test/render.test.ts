@@ -1,10 +1,11 @@
+import type { MarkdownExtension } from "@tanstack/markdown";
 import { Markdown } from "@tanstack/markdown/react";
 import { createElement, type ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as z from "zod";
-import { defineDirectives, directive, type Directives } from "../src/index.ts";
-import { InvalidDirectiveError, koron, type KoronOptions } from "../src/tanstack/index.ts";
+import { defineDirectives, type Directives } from "../src/index.ts";
+import { InvalidDirectiveError, tanstack, type TanstackOptions } from "../src/tanstack/index.ts";
 
 function Note(props: { type: "info" | "warn"; label?: ReactNode; children?: ReactNode }) {
   return createElement("aside", { "data-type": props.type }, createElement("h4", null, props.label), props.children);
@@ -27,24 +28,23 @@ const directives = defineDirectives(
     note: Note,
     abbr: Abbr,
     badge: Badge,
-    video: directive(Video, {
+    video: {
+      component: Video,
       attributes: z.object({
         id: z.string(),
         start: z.number().int().optional(),
         autoplay: z.boolean().optional(),
       }),
-    }),
-    hinted: directive(Video, { coerce: { start: "number", autoplay: "boolean" } }),
-    figure: directive(Figure, { kind: "container", label: "caption" }),
+    },
+    hinted: { component: Video, coerce: { start: "number", autoplay: "boolean" } },
+    figure: { component: Figure, kind: "container", label: "caption" },
   },
   { mapping: { attributes: { class: "className" } } },
 );
 
-function render(source: string, definitions: Directives<any, any, any> = directives, options?: KoronOptions): string {
-  const k = koron(definitions, options);
-  return renderToStaticMarkup(
-    createElement(Markdown, { extensions: [...k.extensions], components: { ...k.components }, children: source }),
-  );
+function render(source: string, definitions: Directives<any, any, any> = directives, options?: TanstackOptions): string {
+  const markdown = tanstack(definitions, options);
+  return renderToStaticMarkup(createElement(Markdown, { ...markdown, children: source }));
 }
 
 afterEach(() => {
@@ -102,6 +102,19 @@ describe("koron/tanstack", () => {
     const lenient = defineDirectives({ note: Note }, { unknown: "warn" });
     render(":a and :a and :b", lenient);
     expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  it("combines your own extensions and components with koron's", () => {
+    const shout: MarkdownExtension = {
+      name: "shout",
+      transformInline: (nodes) => nodes.map((node) => (node.type === "text" ? { ...node, value: node.value.toUpperCase() } : node)),
+    };
+    const html = render(":abbr[html]{title=x} and [a link](/x)", directives, {
+      extensions: [shout],
+      components: { a: (props: { href?: string; children?: ReactNode }) => createElement("b", null, props.children) },
+    });
+    // transformInline sees top-level text only, so "and" changes but the label and link text do not.
+    expect(html).toBe('<p><abbr title="x">html</abbr> AND <b>a link</b></p>');
   });
 
   describe("invalid attributes", () => {

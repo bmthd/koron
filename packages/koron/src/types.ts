@@ -110,7 +110,13 @@ export type PropsOf<C> = C extends (props: infer P, ...rest: any[]) => any
 
 export type KindInput = DirectiveKind | readonly DirectiveKind[];
 
-export interface DirectiveOptions {
+/**
+ * A directive with options. Write it as a plain object in `defineDirectives`,
+ * or give it a type with `satisfies DirectiveDefinition` to share it.
+ */
+export interface DirectiveDefinition<C extends AnyComponent = AnyComponent> {
+  /** The component that renders the directive. */
+  readonly component: C;
   /** Which forms the directive may be written in. Inferred when omitted. */
   readonly kind?: KindInput;
   /** Prop that receives the label, for every form. */
@@ -126,17 +132,8 @@ export interface DirectiveOptions {
   readonly coerce?: false | { readonly [key: string]: Coercer };
 }
 
-declare const directiveBrand: unique symbol;
-
-/** A directive definition created by `directive()`. */
-export interface Directive<C = AnyComponent, O extends DirectiveOptions = DirectiveOptions> {
-  readonly [directiveBrand]: true;
-  readonly component: C;
-  readonly options: O;
-}
-
-/** An entry of `defineDirectives`: a bare component or a `directive()`. */
-export type DirectiveEntry = AnyComponent | Directive<any, any> | undefined;
+/** An entry of `defineDirectives`: a component, a definition, or `undefined` to disable. */
+export type DirectiveEntry = AnyComponent | DirectiveDefinition<any> | undefined;
 
 /** How unknown directives are treated. */
 export type UnknownPolicy = "error" | "warn" | "ignore";
@@ -164,8 +161,8 @@ export interface Directives<
 // Resolving a directive at the type level
 // ---------------------------------------------------------------------------
 
-type ComponentOf<E> = E extends Directive<infer C, any> ? C : E;
-type OptionsOf<E> = E extends Directive<any, infer O> ? O : {};
+type ComponentOf<E> = E extends { readonly component: infer C } ? C : E;
+type OptionsOf<E> = E extends { readonly component: unknown } ? E : {};
 
 type ToKinds<K extends KindInput> = K extends readonly (infer U extends DirectiveKind)[] ? U : K & DirectiveKind;
 
