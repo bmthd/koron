@@ -46,7 +46,7 @@
   },
   "peerDependencies": {
     "@tanstack/markdown": "^1.2.3",
-    "react": ">=18",
+    "react": ">=18.3.1",
     "typescript": ">=7.1.0"
   },
   "peerDependenciesMeta": {
@@ -64,7 +64,7 @@
     "@tanstack/markdown": "1.2.3",
     "@types/node": "^22.18.0",
     "@types/react": "19.3.4",
-    "@types/react-dom": "^19.2.0",
+    "@types/react-dom": "^19.3.0",
     "@valibot/to-json-schema": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
