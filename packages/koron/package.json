@@ -68,7 +68,7 @@
     "@valibot/to-json-schema": "1.8.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "tsdown": "0.23.10",
+    "tsdown": "0.23.12",
     "typescript": "7.1.2",
     "valibot": "1.6.0",
     "vitest": "5.1.2",
