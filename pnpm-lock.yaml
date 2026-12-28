@@ -55,8 +55,8 @@ importers:
         version: 10.0.2
     devDependencies:
       '@tanstack/markdown':
-        specifier: 1.2.3
-        version: 1.2.3(react@19.3.1)
+        specifier: 1.2.4
+        version: 1.2.4(react@19.3.1)
       '@types/node':
         specifier: ^22.20.8
         version: 22.20.8
@@ -368,6 +368,17 @@ packages:
 
   '@tanstack/markdown@1.2.3':
     resolution: {integrity: sha512-QtNTCKHcXl+A2IAP91Pz1dQOiERkXlcQ6w1U2mQu9CnZJZQVN2L7WloSH/kCym7Cpu9+kWuaz6JgJPdVVNj1Pg==}
+    peerDependencies:
+      octane: '>=0.1.12'
+      react: '>=18'
+    peerDependenciesMeta:
+      octane:
+        optional: true
+      react:
+        optional: true
+
+  '@tanstack/markdown@1.2.4':
+    resolution: {integrity: sha512-Mx/wgSU0ozOcPeC0j3qcFRDAwbAau9FqaGv2SJPGh0JtQeDpcekzQj+bLpP8lm5cQDtOzL6g4T1ndsdN+zdwZQ==}
     peerDependencies:
       octane: '>=0.1.12'
       react: '>=18'
@@ -1121,6 +1132,10 @@ snapshots:
   '@standard-schema/spec@1.1.0': {}
 
   '@tanstack/markdown@1.2.3(react@19.3.1)':
+    optionalDependencies:
+      react: 19.3.1
+
+  '@tanstack/markdown@1.2.4(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
