@@ -32,7 +32,7 @@
     }
   },
   "engines": {
-    "node": ">=22.18"
+    "node": ">=22.24.0"
   },
   "scripts": {
     "build": "tsdown",
@@ -62,7 +62,7 @@
   },
   "devDependencies": {
     "@tanstack/markdown": "1.2.3",
-    "@types/node": "^22.18.0",
+    "@types/node": "^22.20.8",
     "@types/react": "19.3.4",
     "@types/react-dom": "^19.3.0",
     "@valibot/to-json-schema": "1.8.1",
